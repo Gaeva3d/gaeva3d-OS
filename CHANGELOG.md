@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Alterado
+
+- O README exibe a versão atual do código e dá acesso ao relatório de atualizações e patches. A checagem de versão da CI verifica a correspondência com `backend/VERSION`.
+
 ### GAEVA OS — 2026-11-16
 
 - Preparada substituição de conteúdo por base FilaOps fixada e frontend500 revisado, preservando o histórico/Issues do OS. Widgets aplicados somente ao serviço frontend existente; sem migração de dados ou certificação integral. Plano canônico em docs/gaeva/current-plan.md.

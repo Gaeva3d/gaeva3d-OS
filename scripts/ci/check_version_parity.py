@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when FilaOps runtime or lockfile version metadata drifts."""
+"""Fail when Gaeva OS runtime, lockfile or README version metadata drifts."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ SEMVER = re.compile(
     r"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$",
     re.ASCII,
 )
+README_VERSION_LABEL = "**Versão do código**"
+README_VERSION_LINE = re.compile(re.escape(README_VERSION_LABEL) + r" · `([^`]+)`")
 
 
 def _load_json(root: Path, relative_path: str, errors: list[str]) -> dict[str, Any]:
@@ -78,6 +80,22 @@ def validate_repository(root: Path) -> list[str]:
         errors.append(f"backend/VERSION: cannot read ({exc})")
     else:
         _record_string(versions, "backend/VERSION", backend_version, errors, trim=True)
+
+    try:
+        readme = (root / "README.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        errors.append(f"README.md: cannot read ({exc})")
+    else:
+        version_lines = [
+            line for line in readme.splitlines()
+            if line.lstrip().startswith(README_VERSION_LABEL)
+        ]
+        if len(version_lines) != 1:
+            errors.append(f"README.md: expected exactly one {README_VERSION_LABEL} line")
+        elif match := README_VERSION_LINE.fullmatch(version_lines[0]):
+            _record_string(versions, "README.md", match[1], errors)
+        else:
+            errors.append(f"README.md: use {README_VERSION_LABEL} · `<version>`")
 
     root_package = _load_json(root, "package.json", errors)
     root_lock = _load_json(root, "package-lock.json", errors)

@@ -16,6 +16,7 @@ class VersionParityTests(unittest.TestCase):
         (root / "backend").mkdir()
         (root / "frontend").mkdir()
         (root / "backend" / "VERSION").write_text(version, encoding="utf-8")
+        (root / "README.md").write_text(f"**Versão do código** · `{version}`\n", encoding="utf-8")
         self.write_json(root / "package.json", {"name": "filaops", "version": version})
         self.write_json(
             root / "package-lock.json",
@@ -51,6 +52,40 @@ class VersionParityTests(unittest.TestCase):
         (root / "backend" / "VERSION").write_text("4.2.0-rc.1\n", encoding="utf-8")
 
         self.assertEqual(validate_repository(root), [])
+
+    def test_rejects_missing_readme_version(self) -> None:
+        root = self.make_repository()
+        (root / "README.md").write_text("# Gaeva OS\n", encoding="utf-8")
+        self.assertIn(
+            "README.md: expected exactly one **Versão do código** line",
+            validate_repository(root),
+        )
+
+    def test_rejects_duplicate_readme_version(self) -> None:
+        root = self.make_repository()
+        readme = root / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8") * 2, encoding="utf-8")
+        self.assertIn(
+            "README.md: expected exactly one **Versão do código** line",
+            validate_repository(root),
+        )
+
+    def test_rejects_stale_readme_version(self) -> None:
+        root = self.make_repository()
+        (root / "README.md").write_text("**Versão do código** · `4.1.0`\n", encoding="utf-8")
+        errors = validate_repository(root)
+        self.assertTrue(any(
+            error.startswith("version sources disagree:") and "README.md=4.1.0" in error
+            for error in errors
+        ))
+
+    def test_rejects_malformed_readme_version_line(self) -> None:
+        root = self.make_repository()
+        (root / "README.md").write_text("**Versão do código** · 4.2.0-rc.1\n", encoding="utf-8")
+        self.assertIn(
+            "README.md: use **Versão do código** · `<version>`",
+            validate_repository(root),
+        )
 
     def test_rejects_stale_lockfile_version(self) -> None:
         root = self.make_repository()
